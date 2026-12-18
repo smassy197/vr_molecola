@@ -8,40 +8,27 @@
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
 </head>
 <body>
-<a-scene background="color:#050d1a" fog="type:exponential;color:#050d1a;density:.025" cursor="rayOrigin:mouse" raycaster="objects:.clickable">
-  <a-entity light="type:ambient;color:#9fb8d8;intensity:.7"></a-entity>
-  <a-entity light="type:directional;intensity:1" position="2 4 2"></a-entity>
-  <a-entity light="type:point;color:#4dd0e1;intensity:.6" position="0 .5 -2.6"></a-entity>
-
-  <a-cylinder position="0 .03 -2.6" radius="1.7" height=".06" color="#0f2a48" material="shader:standard;roughness:.6"></a-cylinder>
-  <a-torus position="0 .07 -2.6" rotation="90 0 0" radius="1.7" radius-tubular=".02" color="#4dd0e1" material="shader:flat"></a-torus>
-  <a-torus position="0 .07 -2.6" rotation="90 0 0" radius="1.2" radius-tubular=".01" color="#66bb6a" material="shader:flat" opacity=".6"></a-torus>
+<a-scene background="color:#0a1a2f" cursor="rayOrigin:mouse" raycaster="objects:.clickable">
+  <a-entity light="type:ambient;intensity:.8"></a-entity>
+  <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
+  <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
   <a-camera position="0 1.6 0"></a-camera>
   <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
   <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
 
-  <a-entity id="eq" position="0 3.1 -2.8"></a-entity>
-  <a-entity id="info" position="0 .45 -1.4" rotation="-48 0 0"></a-entity>
-  <a-entity id="dock" position="0 .8 -1.7" rotation="-25 0 0"></a-entity>
-  <a-entity id="menu" position="-2 1.5 -1.6" rotation="0 35 0"></a-entity>
-  <a-entity id="tray" position="2 1.5 -1.6" rotation="0 -35 0"></a-entity>
-  <a-entity id="mol" position="0 1.6 -2.6"><a-entity id="spin"></a-entity></a-entity>
+  <a-text value="FOTOSINTESI" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
+  <a-text value="6 CO2 + 6 H2O -> C6H12O6 + 6 O2" align="center" width="3.6" wrapCount="34" position="0 2.85 -2.8" color="#a5d6a7"></a-text>
+  <a-text id="msg" align="center" width="2.6" wrapCount="40" position="0 .55 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
+
+  <a-entity id="menu" position="-1.9 1.5 -1.6" rotation="0 35 0"></a-entity>
+  <a-entity id="tray" position="1.9 1.5 -1.6" rotation="0 -35 0"></a-entity>
+  <a-entity id="mol" position="0 1.6 -2.6"></a-entity>
 </a-scene>
 
 <script>
-const COL = {C:'#546e7a', H:'#eceff1', O:'#ff5252'};
+const COL = {C:'#616161', H:'#f5f5f5', O:'#e53935'};
 const RAD = {C:.13, H:.08, O:.12};
 const NOM = {C:'carbonio', H:'idrogeno', O:'ossigeno'};
-const SP = {by:0, bx:0, sx:0, sy:0, auto:false};
-
-// Componente che ruota la molecola (pulsanti, levetta dei controller, rotazione automatica)
-AFRAME.registerComponent('spinner',{
-  tick(t,dt){
-    dt/=1000; const r=this.el.object3D.rotation;
-    r.y += (SP.by + SP.sx*1.4 + (SP.auto?.3:0))*dt*1.5;
-    r.x = Math.max(-1.4, Math.min(1.4, r.x + (SP.bx + SP.sy)*dt*1.5));
-  }
-});
 
 // Glucosio: anello a 6 atomi (5 C + 1 O) con i gruppi OH e CH2OH
 function glucose(){
@@ -76,91 +63,47 @@ const M = {
          f:"La CO2 entra nelle foglie dall'aria."},
   o2:{n:'Ossigeno (O2)', a:[['O',-.4,0,0],['O',.4,0,0]], b:[[0,1,2]],
          f:"La pianta rilascia ossigeno nell'aria."},
-  glu:Object.assign(glucose(),{n:'Glucosio (C6H12O6)', r:1,
+  glu:Object.assign(glucose(),{n:'Glucosio (C6H12O6)', r:'60 0 0',
          f:'Il glucosio e lo zucchero che la pianta produce: il suo cibo.'})
 };
 
 function init(){
-  const $=id=>document.getElementById(id), spin=$('spin'), msg={};
-  const bg=new THREE.Group(); spin.object3D.add(bg);
-  spin.object3D.rotation.order='YXZ';
-  spin.setAttribute('spinner','');
+  const $=id=>document.getElementById(id), mol=$('mol'), msg=$('msg');
+  const bg=new THREE.Group(); mol.object3D.add(bg);
   let cur, sel='C', left, placed, drawn;
-  const cnt={}, ball={}, mbtn={}, ids=['acqua','co2','o2','glu'];
+  const cnt={}, ball={};
 
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
-  function panel(par,w,h,x,y){
-    el('a-plane',{width:w+.07,height:h+.07,color:'#4dd0e1',position:x+' '+y+' -.012'},par);
-    el('a-plane',{width:w,height:h,color:'#0a2038',opacity:.9,transparent:true,position:x+' '+y+' -.005'},par);
-  }
-  function txt(par,v,x,y,w,wc,c,al){return el('a-text',{value:v,align:al||'center',width:w,wrapCount:wc,position:x+' '+y+' .01',color:c||'#fff'},par);}
-  function hov(b,s){b.addEventListener('mouseenter',()=>b.object3D.scale.setScalar(s||1.06)); b.addEventListener('mouseleave',()=>b.object3D.scale.setScalar(1));}
-  function say(t,c){msg.t.setAttribute('value',t); msg.t.setAttribute('color',c||'#fff');}
-  function upd(){
-    for(const k in ball){
-      ball[k].setAttribute('scale',k==sel?'1.35 1.35 1.35':'1 1 1');
-      cnt[k].setAttribute('value',NOM[k]+': '+left[k]);
-      cnt[k].setAttribute('color',k==sel?'#ffd54f':'#fff');
-    }
-    const r=placed.size/cur.a.length, w=Math.max(.001,2.4*r);
-    msg.bar.setAttribute('width',w); msg.bar.setAttribute('position',(-1.2+w/2)+' -.42 .01');
-  }
+  function say(t,c){msg.setAttribute('value',t); msg.setAttribute('color',c||'#fff');}
   function lab(par,ch,r){
     const w=el('a-entity',{'look-at':'[camera]'},par);
     el('a-text',{value:ch,align:'center',width:r*2,wrapCount:2,color:ch=='H'?'#111':'#fff',position:'0 0 '+(r+.02)},w);
   }
-
-  // Stelle
-  for(let i=0;i<70;i++){
-    const th=Math.random()*6.283, ph=Math.random()*1.3, d=11;
-    el('a-sphere',{radius:.03+Math.random()*.03,'segments-width':6,'segments-height':6,material:'shader:flat;color:#fff;opacity:'+(.3+Math.random()*.6)+';transparent:true',
-      position:(d*Math.sin(ph)*Math.cos(th))+' '+(1+d*Math.cos(ph))+' '+(d*Math.sin(ph)*Math.sin(th))},document.querySelector('a-scene'));
+  function upd(){
+    for(const k in ball){
+      ball[k].setAttribute('scale',k==sel?'1.4 1.4 1.4':'1 1 1');
+      cnt[k].setAttribute('value',NOM[k]+': '+left[k]);
+    }
   }
 
-  // Equazione
-  panel($('eq'),4.2,.8,0,0);
-  txt($('eq'),'Fotosintesi',0,.2,1.8,14,'#a5d6a7');
-  txt($('eq'),'6 CO2 + 6 H2O -> C6H12O6 + 6 O2',0,-.13,3.8,34,'#fff');
-
-  // Messaggi e avanzamento
-  panel($('info'),3.1,1.15,0,0);
-  msg.t=txt($('info'),'',0,.12,2.8,42);
-  el('a-plane',{width:2.4,height:.07,color:'#1c3a5e',position:'0 -.42 .005'},$('info'));
-  msg.bar=el('a-plane',{width:.001,height:.07,color:'#66bb6a',position:'-1.2 -.42 .01'},$('info'));
-
   // Pannello atomi
-  panel($('tray'),2.4,2.4,0,0);
-  txt($('tray'),'Scegli un atomo',0,.95,2,18,'#4dd0e1');
+  el('a-text',{value:'Scegli un atomo',align:'center',width:2,wrapCount:18,position:'0 1.15 0',color:'#ffd54f'},$('tray'));
   ['C','H','O'].forEach((k,i)=>{
-    const y=.4-i*.6;
-    const b=el('a-sphere',{radius:.22,position:'-.75 '+y+' .05',material:'shader:standard;roughness:.3;color:'+COL[k]+';emissive:'+COL[k]+';emissiveIntensity:.15',class:'clickable'},$('tray'));
+    const y=.6-i*.6;
+    const b=el('a-sphere',{radius:.22,color:COL[k],position:'0 '+y+' 0',class:'clickable'},$('tray'));
     lab(b,k,.22);
     b.addEventListener('click',()=>{sel=k; upd();});
     ball[k]=b;
-    cnt[k]=txt($('tray'),'',-.4,y,1.6,16,'#fff','left');
+    cnt[k]=el('a-text',{align:'left',width:1.8,wrapCount:18,position:'.45 '+y+' 0',color:'#fff'},$('tray'));
   });
 
   // Menu molecole
-  panel($('menu'),2.4,2.4,0,0);
-  txt($('menu'),'Scegli la molecola',0,.95,2,18,'#4dd0e1');
+  el('a-text',{value:'Scegli la molecola',align:'center',width:2,wrapCount:18,position:'0 1.1 0',color:'#ffd54f'},$('menu'));
   [['acqua','Acqua: H2O'],['co2','Anidride: CO2'],['o2','Ossigeno: O2'],['glu','Glucosio: C6H12O6']].forEach(([k,t],i)=>{
-    const b=el('a-plane',{width:2,height:.38,color:'#1976d2',position:'0 '+(.45-i*.5)+' .005',class:'clickable'},$('menu'));
-    txt(b,t,0,0,1.8,18);
-    b.addEventListener('click',()=>load(k)); hov(b); mbtn[k]=b;
+    const b=el('a-plane',{width:2,height:.38,color:'#1565c0',position:'0 '+(.55-i*.5)+' 0',class:'clickable'},$('menu'));
+    el('a-text',{value:t,align:'center',width:1.8,wrapCount:18,position:'0 0 .01'},b);
+    b.addEventListener('click',()=>load(k));
   });
-
-  // Comandi di rotazione (tieni premuto)
-  [['Sinistra','by',-1],['Destra','by',1],['Su','bx',-1],['Giu','bx',1]].forEach(([t,p,v],i)=>{
-    const b=el('a-plane',{width:.5,height:.26,color:'#00838f',position:(-.81+i*.54)+' 0 0',class:'clickable'},$('dock'));
-    txt(b,t,0,0,.46,8);
-    b.addEventListener('mousedown',()=>SP[p]=v);
-    b.addEventListener('mouseup',()=>SP[p]=0);
-    b.addEventListener('mouseleave',()=>SP[p]=0);
-    hov(b);
-  });
-
-  // Levetta dei controller
-  document.querySelectorAll('[laser-controls]').forEach(c=>c.addEventListener('thumbstickmoved',e=>{SP.sx=Math.abs(e.detail.x)>.15?e.detail.x:0; SP.sy=Math.abs(e.detail.y)>.15?e.detail.y:0;}));
 
   function bonds(){
     cur.b.forEach((b,j)=>{
@@ -172,7 +115,7 @@ function init(){
       if(o.length()<.1) o.set(1,0,0);
       o.normalize().multiplyScalar(.05);
       for(let k=0;k<b[2];k++){
-        const m=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,L,12), new THREE.MeshStandardMaterial({color:'#cfd8dc',roughness:.4,metalness:.2}));
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,L,10), new THREE.MeshStandardMaterial({color:'#cfd8dc'}));
         m.position.copy(p).add(q).multiplyScalar(.5);
         if(b[2]==2) m.position.addScaledVector(o,k?1:-1);
         m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
@@ -186,32 +129,24 @@ function init(){
     const k=cur.a[i][0];
     if(k!=sel){say('Qui serve un atomo di '+NOM[k]+' ('+k+'). Hai scelto '+NOM[sel]+'.','#ffb74d'); return;}
     placed.add(i); left[k]--;
-    e.removeAttribute('animation'); e.object3D.scale.setScalar(1);
-    e.setAttribute('material',{opacity:1,transparent:false,emissiveIntensity:.2});
-    e.setAttribute('animation__pop',{property:'scale',from:'1.5 1.5 1.5',to:'1 1 1',dur:250,easing:'easeOutBack'});
+    e.setAttribute('material',{opacity:1,transparent:false});
     e.classList.remove('clickable');
     upd(); bonds();
-    if(placed.size==cur.a.length){
-      say('Bravo! Molecola completata: '+cur.n+'. '+cur.f,'#a5d6a7');
-      spin.querySelectorAll('a-sphere').forEach(s=>s.setAttribute('animation__done',{property:'scale',from:'1 1 1',to:'1.25 1.25 1.25',dur:300,dir:'alternate',loop:2}));
-    } else say('Atomi ancora da mettere: '+(cur.a.length-placed.size),'#fff');
+    say(placed.size==cur.a.length ? 'Bravo! Molecola completata: '+cur.n+'. '+cur.f : 'Atomi ancora da mettere: '+(cur.a.length-placed.size), '#a5d6a7');
   }
 
   function load(k){
-    cur=M[k]; placed=new Set(); drawn=new Set(); bg.clear(); spin.innerHTML='';
-    spin.object3D.rotation.set(cur.r?1.05:0,0,0);
-    ids.forEach(i=>mbtn[i].setAttribute('color',i==k?'#00acc1':'#1976d2'));
+    cur=M[k]; placed=new Set(); drawn=new Set(); bg.clear(); mol.innerHTML='';
+    mol.setAttribute('rotation',cur.r||'0 0 0');
     left={C:0,H:0,O:0}; cur.a.forEach(x=>left[x[0]]++);
     cur.a.forEach((x,i)=>{
-      const e=el('a-sphere',{radius:RAD[x[0]],position:x[1]+' '+x[2]+' '+x[3],
-        material:'shader:standard;roughness:.35;metalness:.15;color:'+COL[x[0]]+';emissive:'+COL[x[0]]+';emissiveIntensity:.1;opacity:.28;transparent:true',
-        animation:'property:scale;from:1 1 1;to:1.18 1.18 1.18;dir:alternate;loop:true;dur:900;easing:easeInOutSine',class:'clickable'},spin);
+      const e=el('a-sphere',{radius:RAD[x[0]],position:x[1]+' '+x[2]+' '+x[3],material:'color:'+COL[x[0]]+';opacity:.3;transparent:true',class:'clickable'},mol);
       lab(e,x[0],RAD[x[0]]);
       e.addEventListener('click',()=>fill(i,e));
     });
     sel=Object.keys(left).find(c=>left[c]>0);
     upd();
-    say('Costruisci: '+cur.n+'. Scegli un atomo a destra, poi puntalo sulla sagoma trasparente dello stesso colore e premi il grilletto.','#fff');
+    say('Costruisci: '+cur.n+'. Scegli un atomo a destra, poi puntalo sulla sagoma trasparente dello stesso colore e premi il grilletto.');
   }
 
   load('acqua');
