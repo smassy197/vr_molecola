@@ -72,16 +72,36 @@ const M = {
 
 function init(){
   const $=id=>document.getElementById(id), mol=$('mol'), msg=$('msg');
+  document.querySelectorAll('[laser-controls]').forEach(controller=>{
+    controller.addEventListener('triggerdown',()=>{
+      const raycaster=controller.components.raycaster;
+      if(!raycaster) return;
+      const hit=raycaster.intersections.find(item=>item.object&&item.object.el);
+      const button=hit&&hit.object.el.closest('.clickable');
+      if(button) button.emit('click');
+    });
+  });
   const bg=new THREE.Group(); mol.object3D.add(bg);
   let cur, sel='C', left, placed, drawn;
   let spin=true, ang=0, tilt=0;
+  const rotateBy=(deltaY,deltaX=0)=>{
+    spin=false;
+    ang+=deltaY;
+    tilt=Math.max(-Math.PI/2,Math.min(Math.PI/2,tilt+deltaX));
+  };
   const ctl=el('a-entity',{position:'0 .4 -1.2',rotation:'-30 0 0'},document.querySelector('a-scene'));
-  [['<',-.95,.3,()=>{ang-=.5}],['Su',-.55,.45,()=>{tilt-=.3}],['Gira / Ferma',0,.8,()=>{spin=!spin}],['Giù',.55,.45,()=>{tilt+=.3}],['>',.95,.3,()=>{ang+=.5}]].forEach(([t,x,w,f])=>{
+  [['<',-.95,.3,()=>rotateBy(-.5)],['Su',-.55,.45,()=>rotateBy(0,-.3)],['Gira / Ferma',0,.8,()=>{spin=!spin;}],['Giù',.55,.45,()=>rotateBy(0,.3)],['>',.95,.3,()=>rotateBy(.5)]].forEach(([t,x,w,f])=>{
   const b=el('a-plane',{width:w,height:.25,color:'#2e7d32',position:x+' 0 0',class:'clickable'},ctl);
   el('a-text',{value:t,align:'center',width:1.4,wrapCount:14,position:'0 0 .01'},b);
   b.addEventListener('click',f);
 });
-(function loop(){ if(spin) ang+=.01; mol.object3D.rotation.set(tilt,ang,0,'YXZ'); requestAnimationFrame(loop); })();
+  let last=performance.now();
+  (function loop(now){
+    const dt=Math.min((now-last)/1000,.05); last=now;
+    if(spin) ang+=dt*.8;
+    mol.object3D.rotation.set(tilt,ang,0,'YXZ');
+    requestAnimationFrame(loop);
+  })(last);
   const cnt={}, ball={};
 
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}

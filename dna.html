@@ -45,6 +45,15 @@ function tex(ch){
 
 function init(){
   const $=id=>document.getElementById(id);
+  document.querySelectorAll('[laser-controls]').forEach(controller=>{
+    controller.addEventListener('triggerdown',()=>{
+      const raycaster=controller.components.raycaster;
+      if(!raycaster) return;
+      const hit=raycaster.intersections.find(item=>item.object&&item.object.el);
+      const button=hit&&hit.object.el.closest('.clickable');
+      if(button) button.emit('click');
+    });
+  });
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
   function btn(t,x,y,w,col,f,par){
     const b=el('a-plane',{width:w,height:.3,color:col,position:x+' '+y+' 0',class:'clickable'},par);
@@ -58,6 +67,10 @@ function init(){
 
   let mode='osserva', sel='A', spin=true, ang=0, fast=false, tries=0, ok=0;
   const s1=[], s2=[], B1=[], B2=[], pts=[[],[]], selB={}, modB={};
+  const rotateBy=(delta)=>{
+    spin=false;
+    ang+=delta;
+  };
 
   function newSeq(){
     for(let i=0;i<N;i++){ s1[i]='ATCG'[Math.floor(Math.random()*4)]; s2[i]=null; }
@@ -179,9 +192,9 @@ function init(){
     selB[l]=b;
   });
   btn('Nuova sequenza',0,-.5,1.8,'#2e7d32',()=>{newSeq(); refresh(); say('Nuova sequenza! '+(mode=='costruisci'?'Completa il filamento di fronte.':'Tocca le basi per scoprire cosa sono.'));},P);
-  btn('<',-.8,-.95,.4,'#2e7d32',()=>{ang-=.5;},P);
+  btn('<',-.8,-.95,.4,'#2e7d32',()=>rotateBy(-.5),P);
   btn('Gira / Ferma',0,-.95,.9,'#2e7d32',()=>{spin=!spin;},P);
-  btn('>',.8,-.95,.4,'#2e7d32',()=>{ang+=.5;},P);
+  btn('>',.8,-.95,.4,'#2e7d32',()=>rotateBy(.5),P);
 
   // ---- legenda a destra ----
   const T=$('tile');

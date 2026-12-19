@@ -17,14 +17,21 @@
   <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
 
   <a-text value="LABORATORIO DI SCIENZE IN 3D" align="center" width="4.6" wrapCount="34" position="0 3.2 -3" color="#a5d6a7"></a-text>
-  <a-text value="Scegli un'attività" align="center" width="2.6" wrapCount="34" position="0 2.85 -3" color="#ffd54f"></a-text>
+  <a-text value="Scegli un'attivit&agrave;" align="center" width="2.6" wrapCount="34" position="0 2.85 -3" color="#ffd54f" font="https://cdn.aframe.io/fonts/DejaVu-sans-mono-msdf.json"></a-text>
   <a-entity id="cards" position="0 1.5 -3"></a-entity>
 </a-scene>
 
 <script>
 function init(){
   const C=document.getElementById('cards');
-  function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
+  const TEXT_FONT='https://cdn.aframe.io/fonts/DejaVu-sans-mono-msdf.json';
+  function el(tag,at,par){
+    const e=document.createElement(tag);
+    if(tag==='a-text' && !at.font) at.font=TEXT_FONT;
+    for(const k in at) e.setAttribute(k,at[k]);
+    if(par) par.appendChild(e);
+    return e;
+  }
   const spin=(par,rot)=>el('a-entity',{rotation:rot||'0 0 0'},el('a-entity',{animation:'property:rotation;to:0 360 0;loop:true;dur:9000;easing:linear',position:'0 .35 0'},par));
 
   function card(x,col,titolo,sotto,url,icona){
