@@ -4,30 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Laboratorio di scienze in 3D</title>
-<meta name="description" content="Pagina iniziale con le attivita in 3D e realta virtuale: costruisci la molecola e costruisci l'atomo.">
-<style>
-  :root{color-scheme:dark}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;background:#0a1a2f;color:#e8f5e9;font-family:system-ui,Arial,sans-serif;text-align:center}
-  h1{margin:0;font-size:clamp(28px,5vw,48px);color:#a5d6a7}
-  p{margin:0;font-size:clamp(16px,2.5vw,22px);color:#b0bec5}
-  .btns{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;width:100%}
-  a{display:block;flex:1 1 280px;max-width:420px;padding:36px 24px;border-radius:16px;background:#1565c0;color:#fff;text-decoration:none;font-size:clamp(22px,3.5vw,32px);font-weight:600}
-  a:hover,a:focus{background:#1e88e5}
-  a.at{background:#2e7d32}
-  a.at:hover,a.at:focus{background:#43a047}
-  a.dn{background:#6a1b9a}
-  a.dn:hover,a.dn:focus{background:#8e24aa}
-  a small{display:block;margin-top:10px;font-size:.55em;font-weight:400;opacity:.9}
-</style>
+<meta name="description" content="Pagina iniziale in 3D e realta virtuale: scegli se costruire una molecola, un atomo o il DNA.">
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
 </head>
 <body>
-  <h1>Laboratorio di scienze in 3D</h1>
-  <p>Scegli un'attività. Funziona sul computer e con i visori.</p>
-  <div class="btns">
-    <a href="molecola.html">Costruisci la molecola<small>Acqua, anidride carbonica, ossigeno, glucosio</small></a>
-    <a class="at" href="atomo.html">Costruisci l'atomo<small>Protoni, neutroni, elettroni e orbite</small></a>
-    <a class="dn" href="dna.html">Costruisci il DNA<small>Doppia elica, basi azotate e appaiamenti</small></a>
-  </div>
+<a-scene background="color:#0a1a2f" cursor="rayOrigin:mouse" raycaster="objects:.clickable">
+  <a-entity light="type:ambient;intensity:.8"></a-entity>
+  <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
+  <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
+  <a-camera position="0 1.6 0"></a-camera>
+  <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
+  <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+
+  <a-text value="LABORATORIO DI SCIENZE IN 3D" align="center" width="4.6" wrapCount="34" position="0 3.2 -3" color="#a5d6a7"></a-text>
+  <a-text value="Scegli un'attività" align="center" width="2.6" wrapCount="34" position="0 2.85 -3" color="#ffd54f"></a-text>
+  <a-entity id="cards" position="0 1.5 -3"></a-entity>
+</a-scene>
+
+<script>
+function init(){
+  const C=document.getElementById('cards');
+  function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
+  const spin=(par,rot)=>el('a-entity',{rotation:rot||'0 0 0'},el('a-entity',{animation:'property:rotation;to:0 360 0;loop:true;dur:9000;easing:linear',position:'0 .35 0'},par));
+
+  function card(x,col,titolo,sotto,url,icona){
+    const c=el('a-plane',{width:1.8,height:2.2,color:col,position:x+' 0 0',class:'clickable'},C);
+    el('a-text',{value:titolo,align:'center',width:2,wrapCount:16,position:'0 -.55 .02'},c);
+    el('a-text',{value:sotto,align:'center',width:1.5,wrapCount:24,position:'0 -.9 .02',color:'#e0e0e0'},c);
+    const g=el('a-entity',{animation:'property:rotation;to:0 360 0;loop:true;dur:9000;easing:linear',position:'0 .35 .2'},c);
+    icona(g);
+    c.addEventListener('mouseenter',()=>c.setAttribute('scale','1.06 1.06 1'));
+    c.addEventListener('mouseleave',()=>c.setAttribute('scale','1 1 1'));
+    c.addEventListener('click',()=>{location.href=url;});
+  }
+
+  // molecola d'acqua
+  card(-2.1,'#1565c0','Molecola','Costruisci le molecole','molecola.html',g=>{
+    el('a-sphere',{radius:.2,color:'#e53935',position:'0 .08 0'},g);
+    el('a-sphere',{radius:.12,color:'#f5f5f5',position:'-.3 -.15 0'},g);
+    el('a-sphere',{radius:.12,color:'#f5f5f5',position:'.3 -.15 0'},g);
+  });
+
+  // atomo
+  card(0,'#2e7d32','Atomo','Protoni, neutroni, elettroni','atomo.html',g=>{
+    el('a-sphere',{radius:.1,color:'#e53935',position:'.04 0 0'},g);
+    el('a-sphere',{radius:.1,color:'#9e9e9e',position:'-.05 .05 .04'},g);
+    [[.35,70],[.55,70]].forEach(([r,t],i)=>{
+      const o=el('a-entity',{rotation:t+' 0 0'},g);
+      el('a-torus',{radius:r,'radius-tubular':.008,color:'#cfd8dc',segmentsTubular:48},o);
+      el('a-sphere',{radius:.05,color:'#42a5f5',position:(i?-r:r)+' 0 0'},o);
+    });
+  });
+
+  // DNA
+  card(2.1,'#6a1b9a','DNA','Doppia elica e basi azotate','dna.html',g=>{
+    const cols=['#43a047','#e53935','#1e88e5','#fdd835'];
+    for(let i=0;i<14;i++){
+      const a=i*.55, y=(i-6.5)*.07, r=.22;
+      el('a-sphere',{radius:.035,color:'#f8bbd0',position:(r*Math.cos(a))+' '+y+' '+(r*Math.sin(a))},g);
+      el('a-sphere',{radius:.035,color:'#ab47bc',position:(-r*Math.cos(a))+' '+y+' '+(-r*Math.sin(a))},g);
+      el('a-sphere',{radius:.025,color:cols[i%4],position:(.09*Math.cos(a))+' '+y+' '+(.09*Math.sin(a))},g);
+      el('a-sphere',{radius:.025,color:cols[(i+2)%4],position:(-.09*Math.cos(a))+' '+y+' '+(-.09*Math.sin(a))},g);
+    }
+  });
+}
+const sc=document.querySelector('a-scene');
+sc.hasLoaded ? init() : sc.addEventListener('loaded',init);
+</script>
 </body>
 </html>
