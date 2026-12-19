@@ -45,6 +45,33 @@ function tex(ch){
 
 function init(){
   const $=id=>document.getElementById(id);
+  function activateVRHit(controller){
+    const raycaster=controller.components&&controller.components.raycaster;
+    if(!raycaster) return;
+    const hit=raycaster.intersections&&raycaster.intersections[0];
+    if(!hit||!hit.object||!hit.object.el) return;
+    let target=hit.object.el;
+    while(target&&target.classList&&!target.classList.contains('clickable')){
+      target=target.parentEl;
+    }
+    if(target&&target.classList&&target.classList.contains('clickable')){
+      target.emit('click');
+    }
+  }
+  function bindVRControllers(){
+    document.querySelectorAll('[laser-controls]').forEach(controller=>{
+      if(controller.__vrClickBound) return;
+      controller.__vrClickBound=true;
+      controller.addEventListener('triggerdown',()=>activateVRHit(controller));
+      if(controller.components&&controller.components.raycaster){
+        controller.components.raycaster.refreshObjects();
+      }
+    });
+  }
+  bindVRControllers();
+  const scene=document.querySelector('a-scene');
+  scene.addEventListener('enter-vr',bindVRControllers);
+  scene.addEventListener('controllerconnected',bindVRControllers);
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
   function btn(t,x,y,w,col,f,par){
     const b=el('a-plane',{width:w,height:.3,color:col,position:x+' '+y+' 0',class:'clickable'},par);
@@ -61,6 +88,7 @@ function init(){
   const rotateBy=(delta)=>{
     spin=false;
     ang+=delta;
+    hx.object3D.rotation.y=ang;
   };
 
   function newSeq(){

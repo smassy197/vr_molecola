@@ -72,6 +72,36 @@ const M = {
 
 function init(){
   const $=id=>document.getElementById(id), mol=$('mol'), msg=$('msg');
+  function activateVRHit(controller){
+    const raycaster=controller.components&&controller.components.raycaster;
+    if(!raycaster) return;
+    const hit=raycaster.intersections&&raycaster.intersections[0];
+    if(!hit||!hit.object||!hit.object.el) return;
+    let target=hit.object.el;
+    while(target&&target.classList&&!target.classList.contains('clickable')){
+      target=target.parentEl;
+    }
+    if(target&&target.classList&&target.classList.contains('clickable')){
+      target.emit('click');
+    }
+  }
+  function bindVRControllers(){
+    document.querySelectorAll('[laser-controls]').forEach(controller=>{
+      if(controller.__vrClickBound) return;
+      controller.__vrClickBound=true;
+      controller.addEventListener('triggerdown',()=>activateVRHit(controller));
+      if(controller.components&&controller.components.raycaster){
+        controller.components.raycaster.refreshObjects();
+      }
+    });
+  }
+  bindVRControllers();
+  const scene=document.querySelector('a-scene');
+  scene.addEventListener('enter-vr',()=>{
+    bindVRControllers();
+    scene.emit('controllerconnected');
+  });
+  scene.addEventListener('controllerconnected',bindVRControllers);
   const bg=new THREE.Group(); mol.object3D.add(bg);
   let cur, sel='C', left, placed, drawn;
   let spin=true, ang=0, tilt=0;
@@ -79,6 +109,7 @@ function init(){
     spin=false;
     ang+=deltaY;
     tilt=Math.max(-Math.PI/2,Math.min(Math.PI/2,tilt+deltaX));
+    mol.object3D.rotation.set(tilt,ang,0,'YXZ');
   };
   const ctl=el('a-entity',{position:'0 .4 -1.2',rotation:'-30 0 0'},document.querySelector('a-scene'));
   [['<',-.95,.3,()=>rotateBy(-.5)],['Su',-.55,.45,()=>rotateBy(0,-.3)],['Gira / Ferma',0,.8,()=>{spin=!spin;}],['Giù',.55,.45,()=>rotateBy(0,.3)],['>',.95,.3,()=>rotateBy(.5)]].forEach(([t,x,w,f])=>{
