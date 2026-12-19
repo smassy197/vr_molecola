@@ -20,6 +20,7 @@
   <a-text id="msg" align="center" width="2.6" wrapCount="44" position="0 .55 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
 
   <a-entity id="panel" position="-1.9 1.5 -1.6" rotation="0 35 0"></a-entity>
+  <a-entity id="tile" position="1.9 1.5 -1.6" rotation="0 -35 0"></a-entity>
   <a-entity id="atom" position="0 1.6 -2.6"></a-entity>
 </a-scene>
 
@@ -43,6 +44,13 @@ function init(){
   root.add(nuc,orb);
   const cnt={p:0,n:0,e:0}, lab={};
   let show=false, shells=[], orbBtn;
+  const T=$('tile');
+  el('a-plane',{width:1.7,height:1.5,color:'#eceff1'},T);
+  const tS=el('a-text',{align:'center',width:1.5,wrapCount:3,position:'.2 .1 .02',color:'#0d47a1'},T);
+  const tA=el('a-text',{align:'center',width:.8,wrapCount:4,position:'-.6 .4 .02',color:'#222'},T);
+  const tZ=el('a-text',{align:'center',width:.8,wrapCount:4,position:'-.6 -.15 .02',color:'#222'},T);
+  const tC=el('a-text',{align:'center',width:.8,wrapCount:4,position:'.65 .45 .02',color:'#c62828'},T);
+  const tN=el('a-text',{align:'center',width:1.6,wrapCount:14,position:'0 -.55 .02',color:'#222'},T);
 
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
   function btn(t,x,y,w,col,f,par){
@@ -96,6 +104,12 @@ function init(){
     });
     TIPI.forEach(([k,nm])=>lab[k].setAttribute('value',nm+': '+cnt[k]));
     $('msg').setAttribute('value',info());
+    const q=cnt.p>0, d=cnt.p-cnt.e;
+    tS.setAttribute('value',q?SIM[cnt.p-1]:'?');
+    tA.setAttribute('value',q?String(cnt.p+cnt.n):'');
+    tZ.setAttribute('value',q?String(cnt.p):'');
+    tC.setAttribute('value',(!q||d==0)?'':(Math.abs(d)>1?Math.abs(d):'')+(d>0?'+':'-'));
+    tN.setAttribute('value',q?NOM[cnt.p-1]:'Nessun elemento');
   }
 
   function change(k,d){
