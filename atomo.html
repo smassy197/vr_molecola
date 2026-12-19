@@ -59,11 +59,11 @@ function init(){
 
   // tessera dell'elemento (a destra)
   const T=$('tile');
-  const tS=el('a-text',{align:'center',width:2.4,wrapCount:3,color:'#ffffff'},T);
-  const tA=el('a-text',{align:'center',width:1.2,wrapCount:4,color:'#ffd54f'},T);
-  const tZ=el('a-text',{align:'center',width:1.2,wrapCount:4,color:'#ffd54f'},T);
-  const tC=el('a-text',{align:'center',width:1.2,wrapCount:4,color:'#ff8a80'},T);
-  const tN=el('a-text',{align:'center',width:1.8,wrapCount:14,position:'0 -.8 0',color:'#a5d6a7'},T);
+  const tS=el('a-text',{align:'center',width:3.3,wrapCount:3,color:'#ffffff'},T);
+const tA=el('a-text',{align:'right',anchor:'right',width:1.6,wrapCount:4,color:'#ffd54f'},T);
+const tZ=el('a-text',{align:'right',anchor:'right',width:1.6,wrapCount:4,color:'#ffd54f'},T);
+const tC=el('a-text',{align:'left',anchor:'left',width:1.6,wrapCount:4,color:'#ff8a80'},T);
+const tN=el('a-text',{align:'center',width:2.4,wrapCount:14,position:'0 -1 0',color:'#a5d6a7'},T);
 
   const msg=t=>$('msg').setAttribute('value',t);
   const maxN=p=>p?Math.max(...ISO[p-1])-p:0;
@@ -133,16 +133,15 @@ function init(){
 
     // tessera
     const q=p>0, d=p-e, st=stato();
-    const len=q?SIM[p-1].length:1, nw=.8, tw=nw+len*.7;
-    tS.setAttribute('value',q?SIM[p-1]:'?');
-    tS.setAttribute('position',(tw/2-len*.35)+' 0 0');
-    tA.setAttribute('value',q?(st.iso?String(p+n):'?'):'');
-    tA.setAttribute('position',(-tw/2+nw/2)+' .3 0');
-    tZ.setAttribute('value',q?String(p):'');
-    tZ.setAttribute('position',(-tw/2+nw/2)+' -.3 0');
-    tC.setAttribute('value',(q&&d!=0&&st.ion)?(Math.abs(d)>1?Math.abs(d):'')+(d>0?'+':'-'):'');
-    tC.setAttribute('position',(tw/2+.3)+' .3 0');
-    tN.setAttribute('value',q?NOM[p-1]:'Nessun elemento');
+const len=q?SIM[p-1].length:1, sw=len*.7+.2;
+tS.setAttribute('value',q?SIM[p-1]:'?');
+tA.setAttribute('value',q?(st.iso?String(p+n):'?'):'');
+tA.setAttribute('position',(-sw/2-.05)+' .4 0');
+tZ.setAttribute('value',q?String(p):'');
+tZ.setAttribute('position',(-sw/2-.05)+' -.4 0');
+tC.setAttribute('value',(q&&d!=0&&st.ion)?(Math.abs(d)>1?Math.abs(d):'')+(d>0?'+':'-'):'');
+tC.setAttribute('position',(sw/2+.05)+' .5 0');
+tN.setAttribute('value',q?NOM[p-1]:'Nessun elemento');
   }
 
   // pannello comandi
