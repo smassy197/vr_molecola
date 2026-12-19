@@ -17,7 +17,7 @@
   <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
 
   <a-text value="COSTRUISCI L'ATOMO" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
-  <a-text id="msg" align="center" width="2.6" wrapCount="44" position="0 .55 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
+  <a-text id="msg" align="center" width="2.6" wrapCount="44" position="0 .25 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
 
   <a-entity id="panel" position="-1.9 1.5 -1.6" rotation="0 35 0"></a-entity>
   <a-entity id="tile" position="1.9 1.5 -1.6" rotation="0 -35 0"></a-entity>
@@ -59,11 +59,13 @@ function init(){
 
   // tessera dell'elemento (a destra)
   const T=$('tile');
-  const tS=el('a-text',{align:'center',width:3.3,wrapCount:3,color:'#ffffff'},T);
-const tA=el('a-text',{align:'right',anchor:'right',width:1.6,wrapCount:4,color:'#ffd54f'},T);
-const tZ=el('a-text',{align:'right',anchor:'right',width:1.6,wrapCount:4,color:'#ffd54f'},T);
-const tC=el('a-text',{align:'left',anchor:'left',width:1.6,wrapCount:4,color:'#ff8a80'},T);
-const tN=el('a-text',{align:'center',width:2.4,wrapCount:14,position:'0 -1 0',color:'#a5d6a7'},T);
+  const EM=1.0;
+  const GW={A:.65,B:.65,C:.65,F:.56,H:.71,L:.55,M:.87,N:.71,O:.69,P:.64,S:.62,a:.54,e:.53,g:.57,i:.24,l:.24,r:.34};
+  const tS=el('a-text',{align:'center','wrap-count':4,width:2.53,color:'#ffffff'},T);
+  const tA=el('a-text',{align:'right',anchor:'right','wrap-count':4,width:.76,color:'#ffd54f'},T);
+  const tZ=el('a-text',{align:'right',anchor:'right','wrap-count':4,width:.76,color:'#ffd54f'},T);
+  const tC=el('a-text',{align:'left',anchor:'left','wrap-count':4,width:.76,color:'#ff8a80'},T);
+  const tN=el('a-text',{align:'center','wrap-count':14,width:1.8,position:'0 -.8 0',color:'#a5d6a7'},T);
 
   const msg=t=>$('msg').setAttribute('value',t);
   const maxN=p=>p?Math.max(...ISO[p-1])-p:0;
@@ -133,15 +135,15 @@ const tN=el('a-text',{align:'center',width:2.4,wrapCount:14,position:'0 -1 0',co
 
     // tessera
     const q=p>0, d=p-e, st=stato();
-const len=q?SIM[p-1].length:1, sw=len*.7+.2;
-tS.setAttribute('value',q?SIM[p-1]:'?');
-tA.setAttribute('value',q?(st.iso?String(p+n):'?'):'');
-tA.setAttribute('position',(-sw/2-.05)+' .4 0');
-tZ.setAttribute('value',q?String(p):'');
-tZ.setAttribute('position',(-sw/2-.05)+' -.4 0');
-tC.setAttribute('value',(q&&d!=0&&st.ion)?(Math.abs(d)>1?Math.abs(d):'')+(d>0?'+':'-'):'');
-tC.setAttribute('position',(sw/2+.05)+' .5 0');
-tN.setAttribute('value',q?NOM[p-1]:'Nessun elemento');
+    const sw=q?[...SIM[p-1]].reduce((t,c)=>t+(GW[c]||.6),0)*EM:.6;
+    tS.setAttribute('value',q?SIM[p-1]:'?');
+    tA.setAttribute('value',q?(st.iso?String(p+n):'?'):'');
+    tA.setAttribute('position',(-sw/2-.04)+' .25 0');
+    tZ.setAttribute('value',q?String(p):'');
+    tZ.setAttribute('position',(-sw/2-.04)+' -.25 0');
+    tC.setAttribute('value',(q&&d!=0&&st.ion)?(Math.abs(d)>1?Math.abs(d):'')+(d>0?'+':'-'):'');
+    tC.setAttribute('position',(sw/2+.04)+' .25 0');
+    tN.setAttribute('value',q?NOM[p-1]:'Nessun elemento');
   }
 
   // pannello comandi
