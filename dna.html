@@ -230,13 +230,25 @@ function init(){
 
   $('home').addEventListener('click',()=>{location.href='index.html';});
 
-  let last=performance.now();
-  (function loop(t){
-    const dt=(t-last)/1000; last=t;
-    if(spin) ang+=dt*(fast?1.2:.5);
-    hx.object3D.rotation.y=ang;
-    requestAnimationFrame(loop);
-  })(last);
+  if(!AFRAME.components['dna-auto-rotation']){
+    AFRAME.registerComponent('dna-auto-rotation',{
+      init(){this.last=performance.now();},
+      tick(time){
+        const dt=Math.min((time-this.last)/1000,.05); this.last=time;
+        if(!this.state) return;
+        if(this.state.spin) this.state.ang+=dt*(this.state.fast?1.2:.5);
+        this.state.hx.object3D.rotation.y=this.state.ang;
+      }
+    });
+  }
+  scene.setAttribute('dna-auto-rotation','');
+  scene.components['dna-auto-rotation'].state={
+    get spin(){return spin},
+    get fast(){return fast},
+    get ang(){return ang},
+    set ang(v){ang=v},
+    hx
+  };
 
   newSeq(); refresh(); setMode('osserva');
 }

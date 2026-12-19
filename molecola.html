@@ -117,13 +117,19 @@ function init(){
   el('a-text',{value:t,align:'center',width:1.4,wrapCount:14,position:'0 0 .01'},b);
   b.addEventListener('click',f);
 });
-  let last=performance.now();
-  (function loop(now){
-    const dt=Math.min((now-last)/1000,.05); last=now;
-    if(spin) ang+=dt*.8;
-    mol.object3D.rotation.set(tilt,ang,0,'YXZ');
-    requestAnimationFrame(loop);
-  })(last);
+  if(!AFRAME.components['molecule-auto-rotation']){
+    AFRAME.registerComponent('molecule-auto-rotation',{
+      init(){this.last=performance.now();},
+      tick(time){
+        const dt=Math.min((time-this.last)/1000,.05); this.last=time;
+        if(!this.state) return;
+        if(this.state.spin) this.state.ang+=dt*.8;
+        this.state.mol.object3D.rotation.set(this.state.tilt,this.state.ang,0,'YXZ');
+      }
+    });
+  }
+  scene.setAttribute('molecule-auto-rotation','');
+  scene.components['molecule-auto-rotation'].state={get spin(){return spin},get ang(){return ang},set ang(v){ang=v},get tilt(){return tilt},mol};
   const cnt={}, ball={};
 
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
