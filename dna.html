@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Costruisci il DNA</title>
+<meta name="description" content="Osserva e costruisci la doppia elica del DNA in 3D e in realta virtuale: basi azotate, zuccheri, fosfati e appaiamento A-T, C-G.">
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+</head>
+<body>
+<a-scene background="color:#0a1a2f" cursor="rayOrigin:mouse" raycaster="objects:.clickable">
+  <a-entity light="type:ambient;intensity:.8"></a-entity>
+  <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
+  <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
+  <a-camera position="0 1.6 0"></a-camera>
+  <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
+  <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+
+  <a-text id="ttl" value="COSTRUISCI IL DNA" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
+  <a-text id="msg" align="center" width="2.6" wrapCount="44" position="0 .25 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
+
+  <a-plane id="home" class="clickable" position="-2.2 3.1 -2.8" width=".8" height=".3" color="#455a64">
+    <a-text value="Home" align="center" width="1.6" position="0 0 .01"></a-text>
+  </a-plane>
+
+  <a-entity id="panel" position="-1.9 1.5 -1.6" rotation="0 35 0"></a-entity>
+  <a-entity id="tile" position="1.9 1.5 -1.6" rotation="0 -35 0"></a-entity>
+  <a-entity id="hx" position="0 1.7 -2.6"></a-entity>
+</a-scene>
+
+<script>
+const COL={A:'#43a047',T:'#e53935',C:'#1e88e5',G:'#fdd835'};
+const NOMB={A:'Adenina',T:'Timina',C:'Citosina',G:'Guanina'};
+const COMP={A:'T',T:'A',C:'G',G:'C'}, HB={A:2,T:2,C:3,G:3}, PUR={A:1,G:1};
+const N=10, DY=.2, TW=.62, R=.5, RC=.265;
+
+function tex(ch){
+  const c=document.createElement('canvas'); c.width=c.height=64;
+  const x=c.getContext('2d');
+  x.font='bold 48px Arial'; x.textAlign='center'; x.textBaseline='middle';
+  x.lineWidth=5; x.strokeStyle='#000'; x.fillStyle='#fff';
+  x.strokeText(ch,32,34); x.fillText(ch,32,34);
+  return new THREE.CanvasTexture(c);
+}
+
+function init(){
+  const $=id=>document.getElementById(id);
+  function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
+  function btn(t,x,y,w,col,f,par){
+    const b=el('a-plane',{width:w,height:.3,color:col,position:x+' '+y+' 0',class:'clickable'},par);
+    el('a-text',{value:t,align:'center',width:1.8,wrapCount:16,position:'0 0 .01'},b);
+    b.addEventListener('click',f);
+    return b;
+  }
+  const hx=$('hx'), deco=new THREE.Group(), hbg=new THREE.Group();
+  hx.object3D.add(deco,hbg);
+  const TX={}; for(const l in COL) TX[l]=tex(l);
+
+  let mode='osserva', sel='A', spin=true, ang=0, fast=false, tries=0, ok=0;
+  const s1=[], s2=[], B1=[], B2=[], pts=[[],[]], selB={}, modB={};
+
+  function newSeq(){
+    for(let i=0;i<N;i++){ s1[i]='ATCG'[Math.floor(Math.random()*4)]; s2[i]=null; }
+    tries=0; ok=0; fast=false;
+    $('ttl').setAttribute('value','COSTRUISCI IL DNA'); $('ttl').setAttribute('color','#a5d6a7');
+  }
+  const done=()=>s2.every(Boolean);
+  function say(t,c){
+    const st=(mode=='costruisci'&&!done())?'\n\nTentativi: '+tries+'   Completate: '+ok+'/'+N:'';
+    $('msg').setAttribute('value',t+st); $('msg').setAttribute('color',c||'#fff');
+  }
+
+  // ---- costruzione della doppia elica ----
+  function part(geo,col,p,rot,f){
+    const e=el('a-entity',{geometry:geo,material:'color:'+col,position:p.map(v=>v.toFixed(3)).join(' '),rotation:rot||'0 0 0',class:'clickable'},hx);
+    e.addEventListener('click',f); return e;
+  }
+  function bond(p,q){
+    const d=q.clone().sub(p), L=d.length();
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,L,6),new THREE.MeshStandardMaterial({color:'#b0bec5'}));
+    m.position.copy(p).add(q).multiplyScalar(.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+    deco.add(m);
+  }
+  const sugarMsg=()=>say('Zucchero (desossiribosio): collega la base al fosfato.');
+  const phosMsg=()=>say('Gruppo fosfato: insieme agli zuccheri forma la "rotaia" (lo scheletro) del DNA.');
+  for(let i=0;i<N;i++){
+    const th=i*TW, y=(i-(N-1)/2)*DY;
+    for(let s=0;s<2;s++){
+      const a=th+s*Math.PI, c=Math.cos(a), z=Math.sin(a);
+      const be=part('primitive:box;width:.33;height:.08;depth:.07','#90a4ae',[RC*c,y,RC*z],'0 '+(-a*180/Math.PI)+' 0',()=>clickBase(s,i));
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.A}));
+      sp.scale.set(.14,.14,1); sp.position.set(0,.1,0); be.object3D.add(sp);
+      (s?B2:B1)[i]={e:be,sp};
+      part('primitive:cylinder;radius:.07;height:.06;segmentsRadial:5','#f8bbd0',[R*c,y,R*z],'0 0 0',sugarMsg);
+      pts[s][i]=new THREE.Vector3(R*c,y,R*z);
+    }
+  }
+  for(let s=0;s<2;s++) for(let i=0;i<N-1;i++){
+    const a=i*TW+s*Math.PI+TW/2, y=(i-(N-1)/2)*DY+DY/2;
+    const pp=[.54*Math.cos(a),y,.54*Math.sin(a)];
+    part('primitive:sphere;radius:.055','#ab47bc',pp,'0 0 0',phosMsg);
+    const v=new THREE.Vector3(...pp);
+    bond(pts[s][i],v); bond(v,pts[s][i+1]);
+  }
+
+  // ---- aspetto delle basi ----
+  function paint(b,l,glow){
+    if(!l){
+      b.e.setAttribute('geometry','primitive:box;width:.33;height:.1;depth:.07');
+      b.e.setAttribute('material','color:#90a4ae;opacity:.3;transparent:true');
+      b.sp.visible=false; return;
+    }
+    b.e.setAttribute('geometry','primitive:box;width:.33;height:'+(PUR[l]?.13:.08)+';depth:.07');
+    b.e.setAttribute('material','color:'+COL[l]+(glow?';emissive:'+COL[l]+';emissiveIntensity:.6':''));
+    b.sp.material.map=TX[l]; b.sp.material.needsUpdate=true; b.sp.visible=true;
+  }
+  function refresh(){
+    const glow=mode=='costruisci'&&done();
+    hbg.clear();
+    for(let i=0;i<N;i++){
+      paint(B1[i],s1[i],glow);
+      const l=mode=='osserva'?COMP[s1[i]]:s2[i];
+      paint(B2[i],l,glow);
+      if(l){
+        const th=i*TW, y=(i-(N-1)/2)*DY;
+        (HB[l]==2?[-.05,.05]:[-.08,0,.08]).forEach(t=>{
+          const m=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),new THREE.MeshBasicMaterial({color:'#ffffff'}));
+          m.position.set(t*Math.cos(th),y,t*Math.sin(th)); hbg.add(m);
+        });
+      }
+    }
+    for(const l in selB) selB[l].setAttribute('scale',l==sel?'1.25 1.25 1':'1 1 1');
+    for(const m in modB) modB[m].setAttribute('color',m==mode?'#1565c0':'#455a64');
+  }
+
+  // ---- interazione ----
+  function info(l){
+    say(NOMB[l]+' ('+l+')'+(mode=='osserva'?'. Si appaia con '+NOMB[COMP[l]]+' ('+COMP[l]+') con '+HB[l]+' legami a idrogeno.':'.'));
+  }
+  function clickBase(s,i){
+    if(s==0) return info(s1[i]);
+    if(mode=='osserva') return info(COMP[s1[i]]);
+    if(s2[i]) return info(s2[i]);
+    tries++;
+    if(sel==COMP[s1[i]]){
+      s2[i]=sel; ok++; refresh();
+      if(done()) return win();
+      say('Giusto! '+NOMB[sel]+' e '+NOMB[s1[i]]+' si appaiano.','#a5d6a7');
+    } else {
+      say('No: '+NOMB[sel]+' non si appaia con '+NOMB[s1[i]]+'. Riprova!','#ffb74d');
+    }
+  }
+  function win(){
+    fast=true;
+    $('ttl').setAttribute('value','DNA COMPLETATO!'); $('ttl').setAttribute('color','#ffd54f');
+    refresh();
+    $('msg').setAttribute('value','Bravo! Hai completato il DNA in '+tries+' tentativi.\nFilamento 1: '+s1.join('')+'\nFilamento 2: '+s2.join('')+'\nRegola: A-T (2 legami), C-G (3 legami).');
+    $('msg').setAttribute('color','#ffd54f');
+  }
+  function setMode(m){
+    mode=m; fast=false; refresh();
+    $('ttl').setAttribute('value',done()&&m=='costruisci'?'DNA COMPLETATO!':'COSTRUISCI IL DNA');
+    say(m=='osserva'
+      ? 'Modalità Osserva: tocca una base, uno zucchero o un fosfato per scoprire cos\'è.'
+      : 'Modalità Costruisci: scegli una base a sinistra e toccala sul posto vuoto del filamento di fronte. Trova gli appaiamenti giusti!');
+  }
+
+  // ---- pannello a sinistra ----
+  const P=$('panel');
+  el('a-text',{value:'Modalità',align:'center',width:2,wrapCount:18,position:'0 1.15 0',color:'#ffd54f'},P);
+  modB.osserva=btn('Osserva',-.5,.8,.9,'#455a64',()=>setMode('osserva'),P);
+  modB.costruisci=btn('Costruisci',.5,.8,.9,'#455a64',()=>setMode('costruisci'),P);
+  el('a-text',{value:'Scegli la base',align:'center',width:2,wrapCount:18,position:'0 .4 0',color:'#ffd54f'},P);
+  ['A','T','C','G'].forEach((l,i)=>{
+    const b=el('a-plane',{width:.42,height:.36,color:COL[l],position:(-.75+i*.5)+' 0 0',class:'clickable'},P);
+    el('a-text',{value:l,align:'center',width:2.4,wrapCount:3,color:l=='G'?'#000':'#fff',position:'0 0 .01'},b);
+    b.addEventListener('click',()=>{sel=l; refresh();});
+    selB[l]=b;
+  });
+  btn('Nuova sequenza',0,-.5,1.8,'#2e7d32',()=>{newSeq(); refresh(); say('Nuova sequenza! '+(mode=='costruisci'?'Completa il filamento di fronte.':'Tocca le basi per scoprire cosa sono.'));},P);
+  btn('<',-.8,-.95,.4,'#2e7d32',()=>{ang-=.5;},P);
+  btn('Gira / Ferma',0,-.95,.9,'#2e7d32',()=>{spin=!spin;},P);
+  btn('>',.8,-.95,.4,'#2e7d32',()=>{ang+=.5;},P);
+
+  // ---- legenda a destra ----
+  const T=$('tile');
+  el('a-text',{value:'Cosa vedi',align:'center',width:2,wrapCount:18,position:'0 1.15 0',color:'#ffd54f'},T);
+  ['A','T','C','G'].forEach((l,i)=>{
+    const y=.75-i*.3;
+    el('a-box',{width:.2,height:.2,depth:.02,color:COL[l],position:'-.8 '+y+' 0'},T);
+    el('a-text',{value:l+' - '+NOMB[l],align:'left',width:1.7,wrapCount:18,position:'-.6 '+y+' 0',color:'#fff'},T);
+  });
+  el('a-cylinder',{radius:.1,height:.03,'segments-radial':5,rotation:'90 0 0',color:'#f8bbd0',position:'-.8 -.5 0'},T);
+  el('a-text',{value:'Zucchero',align:'left',width:1.7,wrapCount:18,position:'-.6 -.5 0',color:'#fff'},T);
+  el('a-sphere',{radius:.09,color:'#ab47bc',position:'-.8 -.8 0'},T);
+  el('a-text',{value:'Fosfato',align:'left',width:1.7,wrapCount:18,position:'-.6 -.8 0',color:'#fff'},T);
+
+  $('home').addEventListener('click',()=>{location.href='index.html';});
+
+  let last=performance.now();
+  (function loop(t){
+    const dt=(t-last)/1000; last=t;
+    if(spin) ang+=dt*(fast?1.2:.5);
+    hx.object3D.rotation.y=ang;
+    requestAnimationFrame(loop);
+  })(last);
+
+  newSeq(); refresh(); setMode('osserva');
+}
+const sc=document.querySelector('a-scene');
+sc.hasLoaded ? init() : sc.addEventListener('loaded',init);
+</script>
+</body>
+</html>
