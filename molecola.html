@@ -29,6 +29,25 @@
 </a-scene>
 
 <script>
+const labAudio=(function(){
+  let ctx;
+  function tone(freq,start,duration,volume=.045){
+    ctx=ctx||(window.AudioContext||window.webkitAudioContext?new (window.AudioContext||window.webkitAudioContext):null);
+    if(!ctx)return;
+    if(ctx.state==='suspended')ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(volume,ctx.currentTime+start);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+start+duration);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime+start); o.stop(ctx.currentTime+start+duration);
+  }
+  return {
+    click(){tone(520,.02,.08)},
+    enter(){tone(392,.02,.12);tone(523.25,.14,.14)},
+    exit(){tone(523.25,.02,.10);tone(392,.14,.14)}
+  };
+})();
 const COL = {C:'#616161', H:'#f5f5f5', O:'#e53935'};
 const RAD = {C:.13, H:.08, O:.12};
 const NOM = {C:'carbonio', H:'idrogeno', O:'ossigeno'};
@@ -72,36 +91,10 @@ const M = {
 
 function init(){
   const $=id=>document.getElementById(id), mol=$('mol'), msg=$('msg');
-  function activateVRHit(controller){
-    const raycaster=controller.components&&controller.components.raycaster;
-    if(!raycaster) return;
-    const hit=raycaster.intersections&&raycaster.intersections[0];
-    if(!hit||!hit.object||!hit.object.el) return;
-    let target=hit.object.el;
-    while(target&&target.classList&&!target.classList.contains('clickable')){
-      target=target.parentEl;
-    }
-    if(target&&target.classList&&target.classList.contains('clickable')){
-      target.emit('click');
-    }
-  }
-  function bindVRControllers(){
-    document.querySelectorAll('[laser-controls]').forEach(controller=>{
-      if(controller.__vrClickBound) return;
-      controller.__vrClickBound=true;
-      controller.addEventListener('triggerdown',()=>activateVRHit(controller));
-      if(controller.components&&controller.components.raycaster){
-        controller.components.raycaster.refreshObjects();
-      }
-    });
-  }
-  bindVRControllers();
   const scene=document.querySelector('a-scene');
-  scene.addEventListener('enter-vr',()=>{
-    bindVRControllers();
-    scene.emit('controllerconnected');
-  });
-  scene.addEventListener('controllerconnected',bindVRControllers);
+  scene.addEventListener('click',()=>labAudio.click());
+  scene.addEventListener('enter-vr',()=>labAudio.enter());
+  scene.addEventListener('exit-vr',()=>labAudio.exit());
   const bg=new THREE.Group(); mol.object3D.add(bg);
   let cur, sel='C', left, placed, drawn;
   let spin=true, ang=0, tilt=0;
@@ -115,7 +108,7 @@ function init(){
   [['<',-.95,.3,()=>rotateBy(-.5)],['Su',-.55,.45,()=>rotateBy(0,-.3)],['Gira / Ferma',0,.8,()=>{spin=!spin;}],['Giù',.55,.45,()=>rotateBy(0,.3)],['>',.95,.3,()=>rotateBy(.5)]].forEach(([t,x,w,f])=>{
   const b=el('a-plane',{width:w,height:.25,color:'#2e7d32',position:x+' 0 0',class:'clickable'},ctl);
   el('a-text',{value:t,align:'center',width:1.4,wrapCount:14,position:'0 0 .01'},b);
-  b.addEventListener('click',f);
+  b.addEventListener('click',()=>{labAudio.click();f();});
 });
   if(!AFRAME.components['molecule-auto-rotation']){
     AFRAME.registerComponent('molecule-auto-rotation',{
@@ -151,7 +144,7 @@ function init(){
     const y=.6-i*.6;
     const b=el('a-sphere',{radius:.22,color:COL[k],position:'0 '+y+' 0',class:'clickable'},$('tray'));
     lab(b,k,.22);
-    b.addEventListener('click',()=>{sel=k; upd();});
+    b.addEventListener('click',()=>{labAudio.click();sel=k; upd();});
     ball[k]=b;
     cnt[k]=el('a-text',{align:'left',width:1.8,wrapCount:18,position:'.45 '+y+' 0',color:'#fff'},$('tray'));
   });
@@ -161,7 +154,7 @@ function init(){
   [['acqua','Acqua: H2O'],['co2','Anidride: CO2'],['o2','Ossigeno: O2'],['glu','Glucosio: C6H12O6']].forEach(([k,t],i)=>{
     const b=el('a-plane',{width:2,height:.38,color:'#1565c0',position:'0 '+(.55-i*.5)+' 0',class:'clickable'},$('menu'));
     el('a-text',{value:t,align:'center',width:1.8,wrapCount:18,position:'0 0 .01'},b);
-    b.addEventListener('click',()=>load(k));
+    b.addEventListener('click',()=>{labAudio.click();load(k);});
   });
 
   function bonds(){
@@ -201,7 +194,7 @@ function init(){
     cur.a.forEach((x,i)=>{
       const e=el('a-sphere',{radius:RAD[x[0]],position:x[1]+' '+x[2]+' '+x[3],material:'color:'+COL[x[0]]+';opacity:.3;transparent:true',class:'clickable'},mol);
       lab(e,x[0],RAD[x[0]]);
-      e.addEventListener('click',()=>fill(i,e));
+      e.addEventListener('click',()=>{labAudio.click();fill(i,e);});
     });
     sel=Object.keys(left).find(c=>left[c]>0);
     upd();
@@ -213,7 +206,7 @@ function init(){
 const sc=document.querySelector('a-scene');
 sc.hasLoaded ? init() : sc.addEventListener('loaded',init);
 
-document.getElementById('home').addEventListener('click',()=>{location.href='index.html';});
+document.getElementById('home').addEventListener('click',()=>{labAudio.click();location.href='index.html';});
 </script>
 </body>
 

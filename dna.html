@@ -29,6 +29,26 @@
 </a-scene>
 
 <script>
+const labAudio=(function(){
+  let ctx;
+  function tone(freq,start,duration,volume=.045){
+    ctx=ctx||(window.AudioContext||window.webkitAudioContext?new (window.AudioContext||window.webkitAudioContext):null);
+    if(!ctx)return;
+    if(ctx.state==='suspended')ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(volume,ctx.currentTime+start);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+start+duration);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime+start); o.stop(ctx.currentTime+start+duration);
+  }
+  return {
+    click(){tone(520,.02,.08)},
+    enter(){tone(392,.02,.12);tone(523.25,.14,.14)},
+    exit(){tone(523.25,.02,.10);tone(392,.14,.14)},
+    victory(){[523.25,659.25,783.99,1046.50].forEach((f,i)=>tone(f,i*.12,.25,.06));}
+  };
+})();
 const COL={A:'#43a047',T:'#e53935',C:'#1e88e5',G:'#fdd835'};
 const NOMB={A:'Adenina',T:'Timina',C:'Citosina',G:'Guanina'};
 const COMP={A:'T',T:'A',C:'G',G:'C'}, HB={A:2,T:2,C:3,G:3}, PUR={A:1,G:1};
@@ -45,38 +65,15 @@ function tex(ch){
 
 function init(){
   const $=id=>document.getElementById(id);
-  function activateVRHit(controller){
-    const raycaster=controller.components&&controller.components.raycaster;
-    if(!raycaster) return;
-    const hit=raycaster.intersections&&raycaster.intersections[0];
-    if(!hit||!hit.object||!hit.object.el) return;
-    let target=hit.object.el;
-    while(target&&target.classList&&!target.classList.contains('clickable')){
-      target=target.parentEl;
-    }
-    if(target&&target.classList&&target.classList.contains('clickable')){
-      target.emit('click');
-    }
-  }
-  function bindVRControllers(){
-    document.querySelectorAll('[laser-controls]').forEach(controller=>{
-      if(controller.__vrClickBound) return;
-      controller.__vrClickBound=true;
-      controller.addEventListener('triggerdown',()=>activateVRHit(controller));
-      if(controller.components&&controller.components.raycaster){
-        controller.components.raycaster.refreshObjects();
-      }
-    });
-  }
-  bindVRControllers();
   const scene=document.querySelector('a-scene');
-  scene.addEventListener('enter-vr',bindVRControllers);
-  scene.addEventListener('controllerconnected',bindVRControllers);
+  scene.addEventListener('click',()=>labAudio.click());
+  scene.addEventListener('enter-vr',()=>labAudio.enter());
+  scene.addEventListener('exit-vr',()=>labAudio.exit());
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
   function btn(t,x,y,w,col,f,par){
     const b=el('a-plane',{width:w,height:.3,color:col,position:x+' '+y+' 0',class:'clickable'},par);
     el('a-text',{value:t,align:'center',width:1.8,wrapCount:16,position:'0 0 .01'},b);
-    b.addEventListener('click',f);
+    b.addEventListener('click',()=>{labAudio.click();f();});
     return b;
   }
   const hx=$('hx'), deco=new THREE.Group(), hbg=new THREE.Group();
@@ -105,7 +102,7 @@ function init(){
   // ---- costruzione della doppia elica ----
   function part(geo,col,p,rot,f){
     const e=el('a-entity',{geometry:geo,material:'color:'+col,position:p.map(v=>v.toFixed(3)).join(' '),rotation:rot||'0 0 0',class:'clickable'},hx);
-    e.addEventListener('click',f); return e;
+    e.addEventListener('click',()=>{labAudio.click();f();}); return e;
   }
   function bond(p,q){
     const d=q.clone().sub(p), L=d.length();
@@ -187,8 +184,10 @@ function init(){
     fast=true;
     $('ttl').setAttribute('value','DNA COMPLETATO!'); $('ttl').setAttribute('color','#ffd54f');
     refresh();
-    $('msg').setAttribute('value','Bravo! Hai completato il DNA in '+tries+' tentativi.\nFilamento 1: '+s1.join('')+'\nFilamento 2: '+s2.join('')+'\nRegola: A-T (2 legami), C-G (3 legami).');
+    $('msg').setAttribute('value','BRAVO! DNA COMPLETATO!\nFilamento 1: '+s1.join('')+'\nFilamento 2: '+s2.join('')+'\nTentativi: '+tries);
     $('msg').setAttribute('color','#ffd54f');
+    $('msg').setAttribute('width','3.2');
+    labAudio.victory();
   }
   function setMode(m){
     mode=m; fast=false; refresh();
@@ -207,7 +206,7 @@ function init(){
   ['A','T','C','G'].forEach((l,i)=>{
     const b=el('a-plane',{width:.42,height:.36,color:COL[l],position:(-.75+i*.5)+' 0 0',class:'clickable'},P);
     el('a-text',{value:l,align:'center',width:2.4,wrapCount:3,color:l=='G'?'#000':'#fff',position:'0 0 .01'},b);
-    b.addEventListener('click',()=>{sel=l; refresh();});
+    b.addEventListener('click',()=>{labAudio.click();sel=l; refresh();});
     selB[l]=b;
   });
   btn('Nuova sequenza',0,-.5,1.8,'#2e7d32',()=>{newSeq(); refresh(); say('Nuova sequenza! '+(mode=='costruisci'?'Completa il filamento di fronte.':'Tocca le basi per scoprire cosa sono.'));},P);
@@ -228,7 +227,7 @@ function init(){
   el('a-sphere',{radius:.09,color:'#ab47bc',position:'-.8 -.8 0'},T);
   el('a-text',{value:'Fosfato',align:'left',width:1.7,wrapCount:18,position:'-.6 -.8 0',color:'#fff'},T);
 
-  $('home').addEventListener('click',()=>{location.href='index.html';});
+  $('home').addEventListener('click',()=>{labAudio.click();location.href='index.html';});
 
   if(!AFRAME.components['dna-auto-rotation']){
     AFRAME.registerComponent('dna-auto-rotation',{

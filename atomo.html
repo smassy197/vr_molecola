@@ -28,6 +28,25 @@
 </a-scene>
 
 <script>
+const labAudio=(function(){
+  let ctx;
+  function tone(freq,start,duration,volume=.045){
+    ctx=ctx||(window.AudioContext||window.webkitAudioContext?new (window.AudioContext||window.webkitAudioContext):null);
+    if(!ctx)return;
+    if(ctx.state==='suspended')ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(volume,ctx.currentTime+start);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+start+duration);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime+start); o.stop(ctx.currentTime+start+duration);
+  }
+  return {
+    click(){tone(520,.02,.08)},
+    enter(){tone(392,.02,.12);tone(523.25,.14,.14)},
+    exit(){tone(523.25,.02,.10);tone(392,.14,.14)}
+  };
+})();
 const SIM = ['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar'];
 const NOM = ['Idrogeno','Elio','Litio','Berillio','Boro','Carbonio','Azoto','Ossigeno','Fluoro','Neon','Sodio','Magnesio','Alluminio','Silicio','Fosforo','Zolfo','Cloro','Argon'];
 const TIPI = [['p','Protoni','#e53935'],['n','Neutroni','#9e9e9e'],['e','Elettroni','#42a5f5']];
@@ -45,33 +64,10 @@ function gusci(e){
 
 function init(){
   const $=id=>document.getElementById(id);
-  function activateVRHit(controller){
-    const raycaster=controller.components&&controller.components.raycaster;
-    if(!raycaster) return;
-    const hit=raycaster.intersections&&raycaster.intersections[0];
-    if(!hit||!hit.object||!hit.object.el) return;
-    let target=hit.object.el;
-    while(target&&target.classList&&!target.classList.contains('clickable')){
-      target=target.parentEl;
-    }
-    if(target&&target.classList&&target.classList.contains('clickable')){
-      target.emit('click');
-    }
-  }
-  function bindVRControllers(){
-    document.querySelectorAll('[laser-controls]').forEach(controller=>{
-      if(controller.__vrClickBound) return;
-      controller.__vrClickBound=true;
-      controller.addEventListener('triggerdown',()=>activateVRHit(controller));
-      if(controller.components&&controller.components.raycaster){
-        controller.components.raycaster.refreshObjects();
-      }
-    });
-  }
-  bindVRControllers();
   const scene=document.querySelector('a-scene');
-  scene.addEventListener('enter-vr',bindVRControllers);
-  scene.addEventListener('controllerconnected',bindVRControllers);
+  scene.addEventListener('click',()=>labAudio.click());
+  scene.addEventListener('enter-vr',()=>labAudio.enter());
+  scene.addEventListener('exit-vr',()=>labAudio.exit());
   const root=$('atom').object3D, nuc=new THREE.Group(), orb=new THREE.Group();
   orb.rotation.x=-1.0;
   root.add(nuc,orb);
@@ -82,7 +78,7 @@ function init(){
   function btn(t,x,y,w,col,f,par){
     const b=el('a-plane',{width:w,height:.3,color:col,position:x+' '+y+' 0',class:'clickable'},par);
     el('a-text',{value:t,align:'center',width:1.8,wrapCount:16,position:'0 0 .01'},b);
-    b.addEventListener('click',f);
+    b.addEventListener('click',()=>{labAudio.click();f();});
     return b;
   }
   function ball(col,r){return new THREE.Mesh(new THREE.SphereGeometry(r,16,12),new THREE.MeshStandardMaterial({color:col}));}
@@ -193,21 +189,29 @@ function init(){
     shells.forEach(g=>{g.userData.ring.visible=show;});
   },P);
 
-  // animazione: gli elettroni percorrono le orbite solo se attive
-  let last=performance.now();
-  (function loop(t){
-    const dt=(t-last)/1000; last=t;
-    if(show) shells.forEach(g=>{g.rotation.z+=g.userData.v*dt;});
-    requestAnimationFrame(loop);
-  })(last);
+  // Animazione WebXR: gli elettroni percorrono le orbite solo se attive.
+  if(!AFRAME.components['atom-orbit-animation']){
+    AFRAME.registerComponent('atom-orbit-animation',{
+      init(){this.last=performance.now();},
+      tick(time){
+        const dt=Math.min((time-this.last)/1000,.05); this.last=time;
+        if(!this.state||!this.state.show) return;
+        this.state.shells.forEach(g=>{g.rotation.z+=g.userData.v*dt;});
+      }
+    });
+  }
+  scene.setAttribute('atom-orbit-animation','');
+  scene.components['atom-orbit-animation'].state={
+    get show(){return show},
+    get shells(){return shells}
+  };
 
   build();
 }
 const sc=document.querySelector('a-scene');
 sc.hasLoaded ? init() : sc.addEventListener('loaded',init);
 
-document.getElementById('home').addEventListener('click',()=>{location.href='index.html';});
-</script>
+document.getElementById('home').addEventListener('click',()=>{labAudio.click();location.href='index.html';});
 </script>
 </body>
 </html>

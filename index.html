@@ -22,35 +22,31 @@
 </a-scene>
 
 <script>
+const labAudio=(function(){
+  let ctx;
+  function tone(freq,start,duration,volume=.045){
+    ctx=ctx||(window.AudioContext||window.webkitAudioContext?new (window.AudioContext||window.webkitAudioContext):null);
+    if(!ctx)return;
+    if(ctx.state==='suspended')ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(volume,ctx.currentTime+start);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+start+duration);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime+start); o.stop(ctx.currentTime+start+duration);
+  }
+  return {
+    click(){tone(520,.02,.08)},
+    enter(){tone(392,.02,.12);tone(523.25,.14,.14)},
+    exit(){tone(523.25,.02,.10);tone(392,.14,.14)}
+  };
+})();
 function init(){
   const C=document.getElementById('cards');
-  function activateVRHit(controller){
-    const raycaster=controller.components&&controller.components.raycaster;
-    if(!raycaster) return;
-    const hit=raycaster.intersections&&raycaster.intersections[0];
-    if(!hit||!hit.object||!hit.object.el) return;
-    let target=hit.object.el;
-    while(target&&target.classList&&!target.classList.contains('clickable')){
-      target=target.parentEl;
-    }
-    if(target&&target.classList&&target.classList.contains('clickable')){
-      target.emit('click');
-    }
-  }
-  function bindVRControllers(){
-    document.querySelectorAll('[laser-controls]').forEach(controller=>{
-      if(controller.__vrClickBound) return;
-      controller.__vrClickBound=true;
-      controller.addEventListener('triggerdown',()=>activateVRHit(controller));
-      if(controller.components&&controller.components.raycaster){
-        controller.components.raycaster.refreshObjects();
-      }
-    });
-  }
-  bindVRControllers();
   const scene=document.querySelector('a-scene');
-  scene.addEventListener('enter-vr',bindVRControllers);
-  scene.addEventListener('controllerconnected',bindVRControllers);
+  scene.addEventListener('click',()=>labAudio.click());
+  scene.addEventListener('enter-vr',()=>labAudio.enter());
+  scene.addEventListener('exit-vr',()=>labAudio.exit());
   function el(tag,at,par){
     const e=document.createElement(tag);
     for(const k in at) e.setAttribute(k,at[k]);
@@ -67,7 +63,7 @@ function init(){
     icona(g);
     c.addEventListener('mouseenter',()=>c.setAttribute('scale','1.06 1.06 1'));
     c.addEventListener('mouseleave',()=>c.setAttribute('scale','1 1 1'));
-    c.addEventListener('click',()=>{location.href=url;});
+    c.addEventListener('click',()=>{labAudio.click();location.href=url;});
   }
 
   // molecola d'acqua
