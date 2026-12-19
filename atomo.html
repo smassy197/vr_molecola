@@ -17,6 +17,9 @@
   <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
 
   <a-text value="COSTRUISCI L'ATOMO" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
+  <a-plane id="home" class="clickable" position="-2.2 3.1 -2.8" width=".8" height=".3" color="#455a64">
+  <a-text value="Home" align="center" width="1.6" position="0 0 .01"></a-text>
+</a-plane>
   <a-text id="msg" align="center" width="2.6" wrapCount="44" position="0 .25 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
 
   <a-entity id="panel" position="-1.9 1.5 -1.6" rotation="0 35 0"></a-entity>
@@ -175,6 +178,9 @@ function init(){
 }
 const sc=document.querySelector('a-scene');
 sc.hasLoaded ? init() : sc.addEventListener('loaded',init);
+
+document.getElementById('home').addEventListener('click',()=>{location.href='index.html';});
+</script>
 </script>
 </body>
 </html>

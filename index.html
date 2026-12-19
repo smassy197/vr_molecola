@@ -3,164 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Costruisci la molecola</title>
-<meta name="description" content="Costruisci in 3D e in realta virtuale le molecole della fotosintesi: acqua, anidride carbonica, ossigeno e glucosio.">
-<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<title>Laboratorio di scienze in 3D</title>
+<meta name="description" content="Pagina iniziale con le attivita in 3D e realta virtuale: costruisci la molecola e costruisci l'atomo.">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;background:#0a1a2f;color:#e8f5e9;font-family:system-ui,Arial,sans-serif;text-align:center}
+  h1{margin:0;font-size:clamp(28px,5vw,48px);color:#a5d6a7}
+  p{margin:0;font-size:clamp(16px,2.5vw,22px);color:#b0bec5}
+  .btns{display:flex;flex-wrap:wrap;gap:24px;justify-content:center;width:100%}
+  a{display:block;flex:1 1 280px;max-width:420px;padding:36px 24px;border-radius:16px;background:#1565c0;color:#fff;text-decoration:none;font-size:clamp(22px,3.5vw,32px);font-weight:600}
+  a:hover,a:focus{background:#1e88e5}
+  a.at{background:#2e7d32}
+  a.at:hover,a.at:focus{background:#43a047}
+  a small{display:block;margin-top:10px;font-size:.55em;font-weight:400;opacity:.9}
+</style>
 </head>
 <body>
-<a-scene background="color:#0a1a2f" cursor="rayOrigin:mouse" raycaster="objects:.clickable">
-  <a-entity light="type:ambient;intensity:.8"></a-entity>
-  <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
-  <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
-  <a-camera position="0 1.6 0"></a-camera>
-  <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
-  <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
-
-  <a-text value="FOTOSINTESI" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
-  <a-text value="6 CO2 + 6 H2O -> C6H12O6 + 6 O2" align="center" width="3.6" wrapCount="34" position="0 2.85 -2.8" color="#a5d6a7"></a-text>
-  <a-text id="msg" align="center" width="2.6" wrapCount="40" position="0 .55 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
-
-  <a-entity id="menu" position="-1.9 1.5 -1.6" rotation="0 35 0"></a-entity>
-  <a-entity id="tray" position="1.9 1.5 -1.6" rotation="0 -35 0"></a-entity>
-  <a-entity id="mol" position="0 1.6 -2.6"></a-entity>
-</a-scene>
-
-<script>
-const COL = {C:'#616161', H:'#f5f5f5', O:'#e53935'};
-const RAD = {C:.13, H:.08, O:.12};
-const NOM = {C:'carbonio', H:'idrogeno', O:'ossigeno'};
-
-// Glucosio: anello a 6 atomi (5 C + 1 O) con i gruppi OH e CH2OH
-function glucose(){
-  const a=[], b=[], R=.45, ring=[];
-  const add=(e,p,from)=>{a.push([e,...p]); const k=a.length-1; if(from!=null) b.push([from,k,1]); return k;};
-  const mv=(k,d)=>[a[k][1]+d[0], a[k][2]+d[1], a[k][3]+d[2]];
-  for(let i=0;i<6;i++){const t=i*Math.PI/3; ring.push(add(i<5?'C':'O',[R*Math.cos(t),0,R*Math.sin(t)]));}
-  for(let i=0;i<6;i++) b.push([ring[i],ring[(i+1)%6],1]);
-  for(let i=0;i<5;i++){
-    const t=i*Math.PI/3, u=[Math.cos(t),0,Math.sin(t)], s=i%2?-1:1, c=ring[i];
-    if(i<4){
-      const o=add('O',mv(c,[u[0]*.35,s*.35,u[2]*.35]),c);
-      add('H',mv(o,[u[0]*.22,s*.18,u[2]*.22]),o);
-      add('H',mv(c,[u[0]*.3,-s*.35,u[2]*.3]),c);
-    } else {
-      const c6=add('C',mv(c,[u[0]*.35,.35,u[2]*.35]),c);
-      add('H',mv(c,[u[0]*.3,-.35,u[2]*.3]),c);
-      const o6=add('O',mv(c6,[u[0]*.35,.25,u[2]*.35]),c6);
-      add('H',mv(o6,[u[0]*.22,.15,u[2]*.22]),o6);
-      const w=[-u[2],0,u[0]];
-      add('H',mv(c6,[w[0]*.3,.2,w[2]*.3]),c6);
-      add('H',mv(c6,[-w[0]*.3,.2,-w[2]*.3]),c6);
-    }
-  }
-  return {a,b};
-}
-
-const M = {
-  acqua:{n:'Acqua (H2O)', a:[['O',0,.15,0],['H',-.45,-.2,0],['H',.45,-.2,0]], b:[[0,1,1],[0,2,1]],
-         f:"La pianta prende l'acqua dal terreno con le radici."},
-  co2:{n:'Anidride carbonica (CO2)', a:[['O',-.8,0,0],['C',0,0,0],['O',.8,0,0]], b:[[0,1,2],[1,2,2]],
-         f:"La CO2 entra nelle foglie dall'aria."},
-  o2:{n:'Ossigeno (O2)', a:[['O',-.4,0,0],['O',.4,0,0]], b:[[0,1,2]],
-         f:"La pianta rilascia ossigeno nell'aria."},
-  glu:Object.assign(glucose(),{n:'Glucosio (C6H12O6)', r:'60 0 0',
-         f:'Il glucosio e lo zucchero che la pianta produce: il suo cibo.'})
-};
-
-function init(){
-  const $=id=>document.getElementById(id), mol=$('mol'), msg=$('msg');
-  const bg=new THREE.Group(); mol.object3D.add(bg);
-  let cur, sel='C', left, placed, drawn;
-  let spin=true, ang=0, tilt=0;
-  const ctl=el('a-entity',{position:'0 .4 -1.2',rotation:'-30 0 0'},document.querySelector('a-scene'));
-  [['<',-.95,.3,()=>{ang-=.5}],['Su',-.55,.45,()=>{tilt-=.3}],['Gira / Ferma',0,.8,()=>{spin=!spin}],['Giù',.55,.45,()=>{tilt+=.3}],['>',.95,.3,()=>{ang+=.5}]].forEach(([t,x,w,f])=>{
-  const b=el('a-plane',{width:w,height:.25,color:'#2e7d32',position:x+' 0 0',class:'clickable'},ctl);
-  el('a-text',{value:t,align:'center',width:1.4,wrapCount:14,position:'0 0 .01'},b);
-  b.addEventListener('click',f);
-});
-(function loop(){ if(spin) ang+=.01; mol.object3D.rotation.set(tilt,ang,0,'YXZ'); requestAnimationFrame(loop); })();
-  const cnt={}, ball={};
-
-  function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
-  function say(t,c){msg.setAttribute('value',t); msg.setAttribute('color',c||'#fff');}
-  function lab(par,ch,r){
-    const w=el('a-entity',{'look-at':'[camera]'},par);
-    el('a-text',{value:ch,align:'center',width:r*2,wrapCount:2,color:ch=='H'?'#111':'#fff',position:'0 0 '+(r+.02)},w);
-  }
-  function upd(){
-    for(const k in ball){
-      ball[k].setAttribute('scale',k==sel?'1.4 1.4 1.4':'1 1 1');
-      cnt[k].setAttribute('value',NOM[k]+': '+left[k]);
-    }
-  }
-
-  // Pannello atomi
-  el('a-text',{value:'Scegli un atomo',align:'center',width:2,wrapCount:18,position:'0 1.15 0',color:'#ffd54f'},$('tray'));
-  ['C','H','O'].forEach((k,i)=>{
-    const y=.6-i*.6;
-    const b=el('a-sphere',{radius:.22,color:COL[k],position:'0 '+y+' 0',class:'clickable'},$('tray'));
-    lab(b,k,.22);
-    b.addEventListener('click',()=>{sel=k; upd();});
-    ball[k]=b;
-    cnt[k]=el('a-text',{align:'left',width:1.8,wrapCount:18,position:'.45 '+y+' 0',color:'#fff'},$('tray'));
-  });
-
-  // Menu molecole
-  el('a-text',{value:'Scegli la molecola',align:'center',width:2,wrapCount:18,position:'0 1.1 0',color:'#ffd54f'},$('menu'));
-  [['acqua','Acqua: H2O'],['co2','Anidride: CO2'],['o2','Ossigeno: O2'],['glu','Glucosio: C6H12O6']].forEach(([k,t],i)=>{
-    const b=el('a-plane',{width:2,height:.38,color:'#1565c0',position:'0 '+(.55-i*.5)+' 0',class:'clickable'},$('menu'));
-    el('a-text',{value:t,align:'center',width:1.8,wrapCount:18,position:'0 0 .01'},b);
-    b.addEventListener('click',()=>load(k));
-  });
-
-  function bonds(){
-    cur.b.forEach((b,j)=>{
-      if(drawn.has(j)||!placed.has(b[0])||!placed.has(b[1])) return;
-      drawn.add(j);
-      const p=new THREE.Vector3(...cur.a[b[0]].slice(1)), q=new THREE.Vector3(...cur.a[b[1]].slice(1));
-      const d=q.clone().sub(p), L=d.length(); d.normalize();
-      const o=new THREE.Vector3().crossVectors(d,new THREE.Vector3(0,0,1));
-      if(o.length()<.1) o.set(1,0,0);
-      o.normalize().multiplyScalar(.05);
-      for(let k=0;k<b[2];k++){
-        const m=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,L,10), new THREE.MeshStandardMaterial({color:'#cfd8dc'}));
-        m.position.copy(p).add(q).multiplyScalar(.5);
-        if(b[2]==2) m.position.addScaledVector(o,k?1:-1);
-        m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);
-        bg.add(m);
-      }
-    });
-  }
-
-  function fill(i,e){
-    if(placed.has(i)) return;
-    const k=cur.a[i][0];
-    if(k!=sel){say('Qui serve un atomo di '+NOM[k]+' ('+k+'). Hai scelto '+NOM[sel]+'.','#ffb74d'); return;}
-    placed.add(i); left[k]--;
-    e.setAttribute('material',{opacity:1,transparent:false});
-    e.classList.remove('clickable');
-    upd(); bonds();
-    say(placed.size==cur.a.length ? 'Bravo! Molecola completata: '+cur.n+'. '+cur.f : 'Atomi ancora da mettere: '+(cur.a.length-placed.size), '#a5d6a7');
-  }
-
-  function load(k){
-    cur=M[k]; placed=new Set(); drawn=new Set(); bg.clear(); mol.innerHTML='';
-    tilt = cur.r ? Math.PI/3 : 0;
-    left={C:0,H:0,O:0}; cur.a.forEach(x=>left[x[0]]++);
-    cur.a.forEach((x,i)=>{
-      const e=el('a-sphere',{radius:RAD[x[0]],position:x[1]+' '+x[2]+' '+x[3],material:'color:'+COL[x[0]]+';opacity:.3;transparent:true',class:'clickable'},mol);
-      lab(e,x[0],RAD[x[0]]);
-      e.addEventListener('click',()=>fill(i,e));
-    });
-    sel=Object.keys(left).find(c=>left[c]>0);
-    upd();
-    say('Costruisci: '+cur.n+'. Scegli un atomo a destra, poi puntalo sulla sagoma trasparente dello stesso colore e premi il grilletto.');
-  }
-
-  load('acqua');
-}
-const sc=document.querySelector('a-scene');
-sc.hasLoaded ? init() : sc.addEventListener('loaded',init);
-</script>
+  <h1>Laboratorio di scienze in 3D</h1>
+  <p>Scegli un'attività. Funziona sul computer e con i visori.</p>
+  <div class="btns">
+    <a href="molecola.html">Costruisci la molecola<small>Acqua, anidride carbonica, ossigeno, glucosio</small></a>
+    <a class="at" href="atomo.html">Costruisci l'atomo<small>Protoni, neutroni, elettroni e orbite</small></a>
+  </div>
 </body>
 </html>
