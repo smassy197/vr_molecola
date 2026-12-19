@@ -95,10 +95,7 @@ function change(k,d){
   }
   cnt[k]=v; build();
 }
-    const {p,n,e}=cnt;
-    if(!p){
-      return 'Aggiungi dei protoni: sono loro a decidere di quale elemento si tratta.';
-    }
+    
     const d=p-e, A=p+n, nome=NOM[p-1];
     const car = d==0 ? 'atomo neutro' : d>0 ? 'ione positivo (catione), carica +'+d : 'ione negativo (anione), carica '+d;
     return 'Elemento: '+nome+' ('+SIM[p-1]+'), numero atomico '+p+'\n'+
@@ -150,15 +147,6 @@ tC.setAttribute('position',(tot/2+.3)+' .3 0');
 tN.setAttribute('value',q?NOM[cnt.p-1]:'Nessun elemento');
   }
 
- 
-    const v=cnt[k]+d;
-    if(v<0) return;
-    if(v>MAX[k]){
-      $('msg').setAttribute('value','Massimo '+MAX[k]+' '+(k=='p'?'protoni':k=='n'?'neutroni':'elettroni')+' (qui usiamo gli atomi fino all\'argon, con gusci 2-8-8).');
-      return;
-    }
-    cnt[k]=v; build();
-  }
 
   // pannello comandi
   const P=$('panel');
