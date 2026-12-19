@@ -73,8 +73,8 @@ function init(){
   let cur, sel='C', left, placed, drawn;
   let spin=true, ang=0, tilt=0;
   const ctl=el('a-entity',{position:'0 .1 -1.2',rotation:'-30 0 0'},document.querySelector('a-scene'));
-  [['<',-.7,0,.3,()=>{ang-=.5}],['Gira / Ferma',0,0,.8,()=>{spin=!spin}],['>',.7,0,.3,()=>{ang+=.5}],
-  ['Su',-.3,-.35,.5,()=>{tilt-=.3}],['Giù',.3,-.35,.5,()=>{tilt+=.3}]].forEach(([t,x,y,w,f])=>{
+[['<',-.7,0,.3,()=>{ang-=.5}],['Gira / Ferma',0,0,.8,()=>{spin=!spin}],['>',.7,0,.3,()=>{ang+=.5}],
+ ['Su',-.3,-.35,.5,()=>{tilt-=.3}],['Giù',.3,-.35,.5,()=>{tilt+=.3}]].forEach(([t,x,y,w,f])=>{
   const b=el('a-plane',{width:w,height:.25,color:'#2e7d32',position:x+' '+y+' 0',class:'clickable'},ctl);
   el('a-text',{value:t,align:'center',width:1.4,wrapCount:14,position:'0 0 .01'},b);
   b.addEventListener('click',f);
