@@ -13,8 +13,8 @@
   <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
   <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
   <a-camera position="0 1.6 0"></a-camera>
-  <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
-  <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+  <a-entity laser-controls="hand:left" raycaster="objects:.clickable;far:20;interval:50" cursor="rayOrigin:entity;fuse:false"></a-entity>
+  <a-entity laser-controls="hand:right" raycaster="objects:.clickable;far:20;interval:50" cursor="rayOrigin:entity;fuse:false"></a-entity>
 
   <a-text value="LABORATORIO DI SCIENZE IN 3D" align="center" width="4.6" wrapCount="34" position="0 3.2 -3" color="#a5d6a7"></a-text>
   <a-text value="Scegli un'attivit&agrave;" align="center" width="2.6" wrapCount="34" position="0 2.85 -3" color="#ffd54f"></a-text>

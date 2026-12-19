@@ -13,8 +13,8 @@
   <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
   <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
   <a-camera position="0 1.6 0"></a-camera>
-  <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
-  <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+  <a-entity laser-controls="hand:left" raycaster="objects:.clickable;far:20;interval:50" cursor="rayOrigin:entity;fuse:false"></a-entity>
+  <a-entity laser-controls="hand:right" raycaster="objects:.clickable;far:20;interval:50" cursor="rayOrigin:entity;fuse:false"></a-entity>
 
   <a-text id="ttl" value="COSTRUISCI IL DNA" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
   <a-text id="msg" align="center" width="2.6" wrapCount="44" position="0 .25 -1.7" rotation="-30 0 0" color="#fff" value=""></a-text>
@@ -45,15 +45,6 @@ function tex(ch){
 
 function init(){
   const $=id=>document.getElementById(id);
-  document.querySelectorAll('[laser-controls]').forEach(controller=>{
-    controller.addEventListener('triggerdown',()=>{
-      const raycaster=controller.components.raycaster;
-      if(!raycaster) return;
-      const hit=raycaster.intersections.find(item=>item.object&&item.object.el);
-      const button=hit&&hit.object.el.closest('.clickable');
-      if(button) button.emit('click');
-    });
-  });
   function el(tag,at,par){const e=document.createElement(tag); for(const k in at) e.setAttribute(k,at[k]); if(par) par.appendChild(e); return e;}
   function btn(t,x,y,w,col,f,par){
     const b=el('a-plane',{width:w,height:.3,color:col,position:x+' '+y+' 0',class:'clickable'},par);

@@ -13,8 +13,8 @@
   <a-entity light="type:directional;intensity:.9" position="1 4 2"></a-entity>
   <a-plane rotation="-90 0 0" width="14" height="14" color="#102a4a"></a-plane>
   <a-camera position="0 1.6 0"></a-camera>
-  <a-entity laser-controls="hand:left" raycaster="objects:.clickable"></a-entity>
-  <a-entity laser-controls="hand:right" raycaster="objects:.clickable"></a-entity>
+  <a-entity laser-controls="hand:left" raycaster="objects:.clickable;far:20;interval:50" cursor="rayOrigin:entity;fuse:false"></a-entity>
+  <a-entity laser-controls="hand:right" raycaster="objects:.clickable;far:20;interval:50" cursor="rayOrigin:entity;fuse:false"></a-entity>
 
   <a-text value="COSTRUISCI L'ATOMO" align="center" width="3.6" wrapCount="34" position="0 3.1 -2.8" color="#a5d6a7"></a-text>
   <a-plane id="home" class="clickable" position="-2.2 3.1 -2.8" width=".8" height=".3" color="#455a64">
