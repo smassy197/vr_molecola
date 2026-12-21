@@ -6,6 +6,13 @@
 <title>Costruisci la molecola</title>
 <meta name="description" content="Costruisci in 3D e in realta virtuale le molecole della fotosintesi: acqua, anidride carbonica, ossigeno e glucosio.">
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1a2f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </head>
 <body>
 <a-scene background="color:#0a1a2f" cursor="rayOrigin:mouse" raycaster="objects:.clickable">

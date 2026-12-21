@@ -6,6 +6,13 @@
 <title>Laboratorio di scienze in 3D</title>
 <meta name="description" content="Pagina iniziale in 3D e realta virtuale: scegli se costruire una molecola, un atomo o il DNA.">
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a1a2f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </head>
 <body>
 <a-scene background="color:#0a1a2f" cursor="rayOrigin:mouse" raycaster="objects:.clickable">
